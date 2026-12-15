@@ -179,7 +179,7 @@
 const blob = await (await fetch(photoDataUrl)).blob();
 const fileName = `${Date.now()}-${photoSha256.slice(0, 12)}.jpg`;
 
-const { error: uploadError } = await sh.storage
+const { error: uploadError } = await sb.storage
   .from("audit-photos")
   .upload(fileName, blob, { contentType: "image/jpeg", upsert: false });
 
@@ -188,7 +188,7 @@ if (uploadError) {
   return;
 }
 
-const { data: urlData } = sh.storage
+const { data: urlData } = sb.storage
   .from("audit-photos")
   .getPublicUrl(fileName);
 
