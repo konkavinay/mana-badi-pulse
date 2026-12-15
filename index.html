@@ -176,6 +176,23 @@
       const schoolId = document.getElementById("schoolSelect").value;
       if (!currentGPS) return alert("Check live GPS first.");
       if (!photoSha256) return alert("Capture a live photo first.");
+const blob = await (await fetch(photoDataUrl)).blob();
+const fileName = `${Date.now()}-${photoSha256.slice(0, 12)}.jpg`;
+
+const { error: uploadError } = await sh.storage
+  .from("audit-photos")
+  .upload(fileName, blob, { contentType: "image/jpeg", upsert: false });
+
+if (uploadError) {
+  alert("Photo upload failed: " + uploadError.message);
+  return;
+}
+
+const { data: urlData } = sh.storage
+  .from("audit-photos")
+  .getPublicUrl(fileName);
+
+const photoUrl = urlData.publicUrl;
 
       const payload = {
         school_id: schoolId,
@@ -187,7 +204,8 @@
         longitude: currentGPS.lon,
         distance_meters: currentDistance,
         is_within_geofence: withinRadius,
-        face_blurred: true
+        face_blurred: true,
+photo_url: photoUrl
       };
 
       document.getElementById("submitStatus").textContent = "Saving audit to Supabase...";
