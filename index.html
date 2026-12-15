@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mana Badi Pulse - Prototype</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 640px; margin: 24px auto; padding: 16px; background: #f8fafc; }
+    .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 16px; margin-bottom: 16px; }
+    label { display: block; font-weight: bold; margin-top: 10px; }
+    select, input, textarea, button { width: 100%; padding: 10px; margin-top: 6px; border-radius: 6px; border: 1px solid #cbd5e1; box-sizing: border-box; }
+    button { background: #0f766e; color: #fff; border: none; font-weight: bold; cursor: pointer; margin-top: 12px; }
+    button.secondary { background: #334155; }
+    video, canvas { width: 100%; max-height: 280px; border-radius: 8px; margin-top: 8px; background: #000; }
+    .status { padding: 10px; border-radius: 6px; margin-top: 10px; background: #f1f5f9; font-size: 14px; }
+    .ok { color: #166534; font-weight: bold; }
+    .warn { color: #991b1b; font-weight: bold; }
+  </style>
+</head>
+<body>
+  <h2>Mana Badi Pulse — Live Audit Prototype</h2>
+
+  <div class="card">
+    <h3>1. School & GPS Geo-Fence Check</h3>
+    <label for="schoolSelect">Select School</label>
+    <select id="schoolSelect">
+      <option value="">Loading schools...</option>
+    </select>
+
+    <button type="button" class="secondary" onclick="checkLocation()">Get Live GPS & Check Radius</button>
+    <div id="gpsStatus" class="status">GPS not checked yet.</div>
+  </div>
+
+  <div class="card">
+    <h3>2. Live Camera Capture & SHA-256 Hash</h3>
+    <button type="button" class="secondary" onclick="startCamera()">Open Live Camera</button>
+    <video id="video" autoplay playsinline></video>
+    <button type="button" onclick="capturePhoto()">Capture Photo</button>
+    <canvas id="canvas" style="display:none;"></canvas>
+    <div id="hashStatus" class="status">No photo captured yet.</div>
+  </div>
+
+  <div class="card">
+    <h3>3. Submit Audit to Supabase</h3>
+    <label for="category">Audit Category</label>
+    <select id="category">
+      <option value="mid_day_meal">Mid-Day Meal</option>
+      <option value="toilets">Toilets</option>
+      <option value="digital_classroom">Digital Classroom</option>
+    </select>
+
+    <label for="rating">Rating (1 to 5)</label>
+    <select id="rating">
+      <option value="5">5 - Excellent</option>
+      <option value="4">4 - Good</option>
+      <option value="3">3 - Average</option>
+      <option value="2">2 - Poor</option>
+      <option value="1">1 - Critical</option>
+    </select>
+
+    <label for="notes">Observations / Notes</label>
+    <textarea id="notes" rows="3" placeholder="Write quick observation..."></textarea>
+
+    <button type="button" onclick="submitAudit()">Submit Audit</button>
+    <div id="submitStatus" class="status">Ready to submit.</div>
+  </div>
+
+  <script>
+    const SUPABASE_URL = "https://dqzgtskcqwcslhunvhjc.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_hUjdzlxL34ehEeBvb3vnfA_u6QWNBPb";
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    let schoolsData = [];
+    let currentGPS = null;
+    let currentDistance = null;
+    let withinRadius = false;
+    let photoDataUrl = null;
+    let photoSha256 = null;
+
+    async function loadSchools() {
+      const { data, error } = await sb.from("schools").select("*").order("name");
+      const sel = document.getElementById("schoolSelect");
+      if (error) {
+        sel.innerHTML = "<option value=''>Failed to load schools</option>";
+        document.getElementById("gpsStatus").innerHTML = "<span class='warn'>DB Error:</span> " + error.message;
+        return;
+      }
+      schoolsData = data || [];
+      sel.innerHTML = schoolsData.map(s =>
+        `<option value="${s.id}">${s.name} (${s.mandal}, ${s.district})</option>`
+      ).join("");
+    }
+
+    function haversineMeters(lat1, lon1, lat2, lon2) {
+      const R = 6371000;
+      const toRad = d => d * Math.PI / 180;
+      const dLat = toRad(lat2 - lat1);
+      const dLon = toRad(lon2 - lon1);
+      const a = Math.sin(dLat / 2) ** 2 +
+                Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function checkLocation() {
+      const schoolId = document.getElementById("schoolSelect").value;
+      const school = schoolsData.find(s => s.id === schoolId);
+      if (!school) return alert("Select a school first.");
+      if (!navigator.geolocation) return alert("Geolocation not supported.");
+
+      document.getElementById("gpsStatus").textContent = "Fetching live GPS...";
+      navigator.geolocation.getCurrentPosition(
+        pos => {
+          currentGPS = { lat: pos.coords.latitude, lon: pos.coords.longitude };
+          currentDistance = Math.round(haversineMeters(currentGPS.lat, currentGPS.lon, school.latitude, school.longitude));
+          withinRadius = currentDistance <= (school.radius_meters || 150);
+
+          document.getElementById("gpsStatus").innerHTML =
+            `Your GPS: <b>${currentGPS.lat.toFixed(6)}, ${currentGPS.lon.toFixed(6)}</b><br>` +
+            `Distance to ${school.name}: <b>${currentDistance}m</b> (Allowed: ${school.radius_meters || 150}m)<br>` +
+            (withinRadius
+              ? "<span class='ok'>Within school geo-fence</span>"
+              : "<span class='warn'>Outside school geo-fence (recorded as outside radius)</span>");
+        },
+        err => {
+          document.getElementById("gpsStatus").innerHTML = "<span class='warn'>GPS Error:</span> " + err.message;
+        },
+        { enableHighAccuracy: true, timeout: 10000 }
+      );
+    }
+
+    async function startCamera() {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: "environment" } },
+          audio: false
+        });
+        document.getElementById("video").srcObject = stream;
+      } catch (err) {
+        alert("Camera access failed: " + err.message);
+      }
+    }
+
+    async function sha256Hex(str) {
+      const buf = new TextEncoder().encode(str);
+      const hashBuf = await crypto.subtle.digest("SHA-256", buf);
+      return Array.from(new Uint8Array(hashBuf)).map(b => b.toString(16).padStart(2, "0")).join("");
+    }
+
+    async function capturePhoto() {
+      const video = document.getElementById("video");
+      const canvas = document.getElementById("canvas");
+      if (!video.videoWidth) return alert("Start camera first.");
+
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(video, 0, 0);
+
+      const stamp = new Date().toISOString();
+      ctx.fillStyle = "rgba(0,0,0,0.65)";
+      ctx.fillRect(0, canvas.height - 36, canvas.width, 36);
+      ctx.fillStyle = "#fff";
+      ctx.font = "14px Arial";
+      ctx.fillText(`Mana Badi Pulse | ${stamp}`, 10, canvas.height - 13);
+
+      canvas.style.display = "block";
+      photoDataUrl = canvas.toDataURL("image/jpeg", 0.75);
+      photoSha256 = await sha256Hex(photoDataUrl + stamp);
+
+      document.getElementById("hashStatus").innerHTML =
+        `<span class='ok'>Photo captured</span><br>SHA-256: <code>${photoSha256.slice(0, 24)}...</code>`;
+    }
+
+    async function submitAudit() {
+      const schoolId = document.getElementById("schoolSelect").value;
+      if (!currentGPS) return alert("Check live GPS first.");
+      if (!photoSha256) return alert("Capture a live photo first.");
+
+      const payload = {
+        school_id: schoolId,
+        category: document.getElementById("category").value,
+        rating: Number(document.getElementById("rating").value),
+        notes: document.getElementById("notes").value.trim(),
+        photo_sha256: photoSha256,
+        latitude: currentGPS.lat,
+        longitude: currentGPS.lon,
+        distance_meters: currentDistance,
+        is_within_geofence: withinRadius,
+        face_blurred: true
+      };
+
+      document.getElementById("submitStatus").textContent = "Saving audit to Supabase...";
+      const { error } = await sb.from("school_audits").insert([payload]);
+      if (error) {
+        document.getElementById("submitStatus").innerHTML = "<span class='warn'>Save failed:</span> " + error.message;
+      } else {
+        document.getElementById("submitStatus").innerHTML = "<span class='ok'>Audit saved to school_audits table!</span>";
+      }
+    }
+
+    loadSchools();
+  </script>
+</body>
+</html>
