@@ -304,7 +304,7 @@ function formatAuditTime(ts) {
   const d = new Date(ts);
   return d.toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" });
 }
-<script>
+
 function populatePulseSchoolFilter() {
   const filterEl = document.getElementById("pulseSchoolFilter");
   if (!filterEl || !Array.isArray(schoolsData)) return;
