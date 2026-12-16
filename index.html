@@ -95,6 +95,7 @@
         return;
       }
       schoolsData = data || [];
+populatePulseSchoolFilter();
       sel.innerHTML = schoolsData.map(s =>
         `<option value="${s.id}">${s.name} (${s.mandal}, ${s.district})</option>`
       ).join("");
