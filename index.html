@@ -216,8 +216,43 @@ photo_url: photoUrl
         document.getElementById("submitStatus").innerHTML = "<span class='ok'>Audit saved to school_audits table!</span>";
       }
     }
+async function loadPulseAndFeed() {
+  const { data, error } = await sb
+    .from("school_audits")
+    .select("*")
+    .order("created_at", { ascending: false })
+    .limit(10);
 
-    loadSchools();
+  const summaryEl = document.getElementById("pulseSummary");
+  const feedEl = document.getElementById("auditFeed");
+
+  if (error || !data) {
+    summaryEl.innerHTML = "<span class='warn'>Failed to load pulse feed.</span>";
+    return;
+  }
+
+  if (data.length === 0) {
+    summaryEl.textContent = "No audits submitted yet.";
+    return;
+  }
+
+  const avgRating = data.reduce((sum, item) => sum + (Number(item.rating) || 0), 0) / data.length;
+  const pulsePercent = Math.round((avgRating / 5) * 100);
+
+  summaryEl.innerHTML = `<span class="ok">Overall School Pulse Score: ${pulsePercent}%</span> (Based on last ${data.length} verified audits)`;
+
+  feedEl.innerHTML = data.map(a => `
+    <div style="border-top:1px solid #cbd5e1; padding:8px 0; font-size:14px;">
+      <strong>${a.category || "Audit"}</strong> — Rating: ${a.rating}/5
+      ${a.is_within_geofence ? "✅ Verified GPS" : "⚠️ Outside Geofence"}<br/>
+      <span style="color:#475569;">${a.notes || "No remarks"}</span><br/>
+      ${a.photo_url ? `<a href="${a.photo_url}" target="_blank">View Watermarked Photo</a>` : ""}
+    </div>
+  `).join("");
+}
+    
+loadSchools();
+loadPulseAndFeed();
   </script>
 </body>
 </html>
