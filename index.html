@@ -67,10 +67,13 @@
   </div>
 <div class="card">
   <h3>4. Live School Pulse Score & Recent Audits</h3>
-  <div id="pulseSummary" class="status">Loading pulse score...</div>
+  <label for="pulseSchoolFilter">Filter by School</label>
+  <select id="pulseSchoolFilter" onchange="loadPulseAndFeed()">
+    <option value="ALL">All Schools</option>
+  </select>
+  <div id="pulseSummary" class="status" style="margin-top:10px;">Loading pulse score...</div>
   <div id="auditFeed" style="margin-top:12px;"></div>
 </div>
-
   <script>
     const SUPABASE_URL = "https://dqzgtskcqwcslhunvhjc.supabase.co";
     const SUPABASE_ANON_KEY = "sb_publishable_hUjdzlxL34ehEeBvb3vnfA_u6QWNBPb";
@@ -236,12 +239,33 @@ function formatAuditTime(ts) {
   return d.toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" });
 }
 
+function populatePulseSchoolFilter() {
+  const filterEl = document.getElementById("pulseSchoolFilter");
+  if (!filterEl || !Array.isArray(schoolsData)) return;
+  const currentVal = filterEl.value || "ALL";
+  const optionsHtml = `<option value="ALL">All Schools</option>` +
+    schoolsData.map(s => `<option value="${s.id}">${s.name}</option>`).join("");
+  filterEl.innerHTML = optionsHtml;
+  filterEl.value = currentVal;
+}
+
 async function loadPulseAndFeed() {
-  const { data, error } = await sb
+  populatePulseSchoolFilter();
+
+  const filterEl = document.getElementById("pulseSchoolFilter");
+  const selectedSchoolId = filterEl ? filterEl.value : "ALL";
+
+  let query = sb
     .from("school_audits")
     .select("*")
     .order("created_at", { ascending: false })
-    .limit(10);
+    .limit(20);
+
+  if (selectedSchoolId && selectedSchoolId !== "ALL") {
+    query = query.eq("school_id", selectedSchoolId);
+  }
+
+  const { data, error } = await query;
 
   const summaryEl = document.getElementById("pulseSummary");
   const feedEl = document.getElementById("auditFeed");
@@ -252,14 +276,15 @@ async function loadPulseAndFeed() {
   }
 
   if (data.length === 0) {
-    summaryEl.textContent = "No audits submitted yet.";
+    summaryEl.textContent = "No audits submitted yet for this selection.";
+    feedEl.innerHTML = "";
     return;
   }
 
   const avgRating = data.reduce((sum, item) => sum + (Number(item.rating) || 0), 0) / data.length;
   const pulsePercent = Math.round((avgRating / 5) * 100);
 
-  summaryEl.innerHTML = `<span class="ok">Overall School Pulse Score: ${pulsePercent}%</span> (Based on last ${data.length} verified audits)`;
+  summaryEl.innerHTML = `<span class="ok">School Pulse Score: ${pulsePercent}%</span> (Based on ${data.length} recent audits)`;
 
   feedEl.innerHTML = data.map(a => `
     <div style="border-top:1px solid #cbd5e1; padding:8px 0; font-size:14px;">
@@ -270,7 +295,7 @@ async function loadPulseAndFeed() {
       ${a.photo_url ? `<a href="${a.photo_url}" target="_blank">View Watermarked Photo</a>` : ""}
     </div>
   `).join("");
-}   
+}
 loadSchools();
 loadPulseAndFeed();
   </script>
