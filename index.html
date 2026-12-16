@@ -72,6 +72,73 @@
     <option value="ALL">All Schools</option>
   </select>
   <div id="pulseSummary" class="status" style="margin-top:10px;">Loading pulse score...</div>
+function populatePulseSchoolFilter() {
+  const filterEl = document.getElementById("pulseSchoolFilter");
+  if (!filterEl || !Array.isArray(schoolsData)) return;
+  const currentVal = filterEl.value || "ALL";
+  const optionsHtml = `<option value="ALL">All Schools</option>` +
+    schoolsData.map(s => `<option value="${s.id}">${s.name}</option>`).join("");
+  filterEl.innerHTML = optionsHtml;
+  filterEl.value = currentVal;
+}
+
+async function loadPulseAndFeed() {
+  populatePulseSchoolFilter();
+
+  const filterEl = document.getElementById("pulseSchoolFilter");
+  const selectedSchoolId = filterEl ? filterEl.value : "ALL";
+
+  let query = sb
+    .from("school_audits")
+    .select("*")
+    .order("created_at", { ascending: false })
+    .limit(20);
+
+  if (selectedSchoolId && selectedSchoolId !== "ALL") {
+    query = query.eq("school_id", selectedSchoolId);
+  }
+
+  const { data, error } = await query;
+
+  const summaryEl = document.getElementById("pulseSummary");
+  const feedEl = document.getElementById("auditFeed");
+
+  if (error || !data) {
+    summaryEl.innerHTML = "<span class='warn'>Failed to load pulse feed.</span>";
+    return;
+  }
+
+  if (data.length === 0) {
+    summaryEl.textContent = "No audits submitted yet for this selection.";
+    feedEl.innerHTML = "";
+    return;
+  }
+
+  const avgRating = data.reduce((sum, item) => sum + (Number(item.rating) || 0), 0) / data.length;
+  const pulsePercent = Math.round((avgRating / 5) * 100);
+
+  summaryEl.innerHTML = `<span class="ok">School Pulse Score: ${pulsePercent}%</span> (Based on ${data.length} recent audits)`;
+const verifiedCount = data.filter(item => item.is_within_geofence).length;
+const lowRatingCount = data.filter(item => Number(item.rating) <= 2).length;
+const statsEl = document.getElementById("pulseStats");
+if (statsEl) {
+  statsEl.innerHTML = `
+    <span><strong>Total Audits:</strong> ${data.length}</span>
+    <span><strong>Verified GPS:</strong> ${verifiedCount}</span>
+    <span><strong>Low Ratings (1-2):</strong> ${lowRatingCount}</span>
+  `;
+}
+
+  feedEl.innerHTML = data.map(a => `
+    <div style="border-top:1px solid #cbd5e1; padding:8px 0; font-size:14px;">
+      <strong>${formatCategory(a.category)}</strong> — Rating: ${a.rating}/5
+      ${a.is_within_geofence ? "✅ Verified GPS" : "⚠️ Outside Geofence"}<br/>
+      <span style="color:#64748b; font-size:12px;">${formatAuditTime(a.created_at)}</span><br/>
+      <span style="color:#475569;">${a.notes || "No remarks"}</span><br/>
+      ${a.photo_url ? `<a href="${a.photo_url}" target="_blank">View Watermarked Photo</a>` : ""}
+    </div>
+  `).join("");
+}
   <div id="auditFeed" style="margin-top:12px;"></div>
 </div>
   <script>
@@ -96,6 +163,7 @@
       }
       schoolsData = data || [];
 populatePulseSchoolFilter();
+
       sel.innerHTML = schoolsData.map(s =>
         `<option value="${s.id}">${s.name} (${s.mandal}, ${s.district})</option>`
       ).join("");
