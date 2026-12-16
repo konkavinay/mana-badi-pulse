@@ -221,6 +221,21 @@ photo_url: photoUrl
         document.getElementById("submitStatus").innerHTML = "<span class='ok'>Audit saved to school_audits table!</span>";
       }
     }
+ function formatCategory(cat) {
+  if (!cat) return "Audit";
+  return cat
+    .replaceAll("_", " ")
+    .split(" ")
+    .map(w => w.charAt(0).toUpperCase() + w.slice(1))
+    .join(" ");
+}
+
+function formatAuditTime(ts) {
+  if (!ts) return "";
+  const d = new Date(ts);
+  return d.toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" });
+}
+
 async function loadPulseAndFeed() {
   const { data, error } = await sb
     .from("school_audits")
@@ -248,14 +263,14 @@ async function loadPulseAndFeed() {
 
   feedEl.innerHTML = data.map(a => `
     <div style="border-top:1px solid #cbd5e1; padding:8px 0; font-size:14px;">
-      <strong>${a.category || "Audit"}</strong> — Rating: ${a.rating}/5
+      <strong>${formatCategory(a.category)}</strong> — Rating: ${a.rating}/5
       ${a.is_within_geofence ? "✅ Verified GPS" : "⚠️ Outside Geofence"}<br/>
+      <span style="color:#64748b; font-size:12px;">${formatAuditTime(a.created_at)}</span><br/>
       <span style="color:#475569;">${a.notes || "No remarks"}</span><br/>
       ${a.photo_url ? `<a href="${a.photo_url}" target="_blank">View Watermarked Photo</a>` : ""}
     </div>
   `).join("");
-}
-    
+}   
 loadSchools();
 loadPulseAndFeed();
   </script>
