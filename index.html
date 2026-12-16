@@ -351,6 +351,16 @@ async function loadPulseAndFeed() {
   const pulsePercent = Math.round((avgRating / 5) * 100);
 
   summaryEl.innerHTML = `<span class="ok">School Pulse Score: ${pulsePercent}%</span> (Based on ${data.length} recent audits)`;
+const verifiedCount = data.filter(item => item.is_within_geofence).length;
+const lowRatingCount = data.filter(item => Number(item.rating) <= 2).length;
+const statsEl = document.getElementById("pulseStats");
+if (statsEl) {
+  statsEl.innerHTML = `
+    <span><strong>Total Audits:</strong> ${data.length}</span>
+    <span><strong>Verified GPS:</strong> ${verifiedCount}</span>
+    <span><strong>Low Ratings (1-2):</strong> ${lowRatingCount}</span>
+  `;
+}
 
   feedEl.innerHTML = data.map(a => `
     <div style="border-top:1px solid #cbd5e1; padding:8px 0; font-size:14px;">
