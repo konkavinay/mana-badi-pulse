@@ -72,6 +72,7 @@
     <option value="ALL">All Schools</option>
   </select>
   <div id="pulseSummary" class="status" style="margin-top:10px;">Loading pulse score...</div>
+<script>
 function populatePulseSchoolFilter() {
   const filterEl = document.getElementById("pulseSchoolFilter");
   if (!filterEl || !Array.isArray(schoolsData)) return;
