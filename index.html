@@ -419,6 +419,30 @@ function updateHoursBanner() {
   el.className = check.ok ? "status ok" : "status warn";
 }
 updateHoursBanner();
+function canSubmitFromDevice(isOverride) {
+  if (isOverride) return { ok: true };
+  const today = new Date().toISOString().slice(0, 10);
+  const key = "mbp_audit_count_" + today;
+  const count = Number(localStorage.getItem(key) || "0");
+  if (count >= 10) {
+    return { ok: false, msg: "Daily device limit (10 audits/day) reached. Enable Demo Override to test." };
+  }
+  return { ok: true, key, count };
+}
+
+function recordDeviceAudit(key, count) {
+  if (key) localStorage.setItem(key, String(count + 1));
+}
+
+function hasNegativeSpike24h(audits, schoolId) {
+  const cutoff = Date.now() - 24 * 60 * 60 * 1000;
+  const recentLow = (audits || []).filter(a =>
+    (!schoolId || schoolId === "ALL" || a.school_id === schoolId) &&
+    Number(a.rating) <= 2 &&
+    new Date(a.created_at).getTime() >= cutoff
+  );
+  return recentLow.length >= 3;
+}
   </script>
 </body>
 </html>
