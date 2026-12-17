@@ -48,9 +48,9 @@
       </select>
 
       <label for="villageSelect">Village / Town</label>
-      <select id="villageSelect" onchange="onVillageChange()">
-        <option value="">All Villages</option>
-      </select>
+<select id="villageSelect" onchange="onVillageChange()">
+  <option value="">All Villages</option>
+</select>
 
       <label for="schoolSelect">Select School</label>
       <select id="schoolSelect" onchange="onSchoolChange()">
@@ -230,7 +230,7 @@ function applyLocationFilters(resetLevel) {
   const st = document.getElementById("stateSelect")?.value || "";
   const dist = document.getElementById("districtSelect")?.value || "";
   const mand = document.getElementById("mandalSelect")?.value || "";
-  const vill = document.getElementById("villageSelect")?.value || "";
+  const q = (document.getElementById("schoolSearch")?.value || "").trim().toLowerCase();
 
   const byState = st ? allSchools.filter(s => (s.state || "") === st) : allSchools;
   if (resetLevel === "state") {
@@ -253,28 +253,31 @@ const baseDistricts = st === "Andhra Pradesh" ? apDistricts : st === "Telangana"
 const dbDistricts = uniqueSorted(byState.map(s => s.district));
 fillSelect("districtSelect", uniqueSorted([...baseDistricts, ...dbDistricts]), "All Districts");
         fillSelect("mandalSelect", uniqueSorted(byState.map(s => s.mandal)), "All Mandals");
-    fillSelect("villageSelect", uniqueSorted(byState.map(s => s.village)), "All Villages");
-  }
+      }
 
   const byDist = dist ? byState.filter(s => (s.district || "") === dist) : byState;
   if (resetLevel === "state" || resetLevel === "district") {
     fillSelect("mandalSelect", uniqueSorted(byDist.map(s => s.mandal)), "All Mandals");
-    fillSelect("villageSelect", uniqueSorted(byDist.map(s => s.village)), "All Villages");
-  }
+      }
 
   const byMand = mand ? byDist.filter(s => (s.mandal || "") === mand) : byDist;
   if (resetLevel === "state" || resetLevel === "district" || resetLevel === "mandal") {
-    fillSelect("villageSelect", uniqueSorted(byMand.map(s => s.village)), "All Villages");
-  }
-
-  const finalList = vill ? byMand.filter(s => (s.village || "") === vill) : byMand;
-  populateSchoolDropdown(finalList);
+      }
+const finalList = q
+  ? byMand.filter(s =>
+      (s.name || "").toLowerCase().includes(q) ||
+      (s.village || "").toLowerCase().includes(q) ||
+      (s.mandal || "").toLowerCase().includes(q)
+    )
+  : byMand;
+populateSchoolDropdown(finalList);
+  
 }
 
 function onStateChange() { applyLocationFilters("state"); }
 function onDistrictChange() { applyLocationFilters("district"); }
 function onMandalChange() { applyLocationFilters("mandal"); }
-function onVillageChange() { applyLocationFilters("village"); }
+function onSchoolSearchInput() { applyLocationFilters("search"); }
 function onSchoolChange() {
   if (typeof handleSchoolSelected === "function") handleSchoolSelected();
 }
