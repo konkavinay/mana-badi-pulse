@@ -141,7 +141,8 @@ if (statsEl) {
   `).join("");
 }
   
-
+window.sb = window.sb || window.supabase.createClient("https://YOUR_PROJECT_ID.supabase.co", "YOUR_PUBLISHABLE_KEY_HERE");
+const sb = window.sb;
 
     let schoolsData = [];
     let currentGPS = null;
