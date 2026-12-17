@@ -258,6 +258,7 @@ populatePulseSchoolFilter();
       canvas.height = video.videoHeight;
       const ctx = canvas.getContext("2d");
       ctx.drawImage(video, 0, 0);
+applyPrivacyBlurToCanvas(canvas);
 
       const stamp = new Date().toISOString();
       ctx.fillStyle = "rgba(0,0,0,0.65)";
