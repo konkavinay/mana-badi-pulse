@@ -390,10 +390,14 @@ if (statsEl) {
     <span><strong>Low Ratings (1-2):</strong> ${lowRatingCount}</span>
   `;
 }
+const spikeAlert = hasNegativeSpike24h(data, selectedSchoolId);
+const spikeHtml = spikeAlert
+  ? `<div class="status warn" style="margin-bottom:8px;">⚠️ 24h Negative Spike Detected (3+ low ratings). Needs MEO / Cluster verification.</div>`
+  : "";
 
-  feedEl.innerHTML = data.map(a => `
+  feedEl.innerHTML = spikeHtml + data.map(a => `
     <div style="border-top:1px solid #cbd5e1; padding:8px 0; font-size:14px;">
-      <strong>${formatCategory(a.category)}</strong> — Rating: ${a.rating}/5
+      <strong>${formatCategory(a.category)}</strong> — Rating: ${a.rating}/5 [${getAuditActionStatus(a)}]
       ${a.is_within_geofence ? "✅ Verified GPS" : "⚠️ Outside Geofence"}<br/>
       <span style="color:#64748b; font-size:12px;">${formatAuditTime(a.created_at)}</span><br/>
       <span style="color:#475569;">${a.notes || "No remarks"}</span><br/>
