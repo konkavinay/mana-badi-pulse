@@ -234,8 +234,25 @@ function applyLocationFilters(resetLevel) {
 
   const byState = st ? allSchools.filter(s => (s.state || "") === st) : allSchools;
   if (resetLevel === "state") {
-    fillSelect("districtSelect", uniqueSorted(byState.map(s => s.district)), "All Districts");
-    fillSelect("mandalSelect", uniqueSorted(byState.map(s => s.mandal)), "All Mandals");
+const apDistricts = [
+  "Alluri Sitharama Raju", "Anakapalli", "Anantapuramu", "Annamayya", "Bapatla",
+  "Chittoor", "Dr. B.R. Ambedkar Konaseema", "East Godavari", "Eluru", "Guntur",
+  "Kakinada", "Krishna", "Kurnool", "Nandyal", "NTR", "Palnadu", "Parvathipuram Manyam",
+  "Prakasam", "Sri Potti Sriramulu Nellore", "Sri Sathya Sai", "Srikakulam",
+  "Tirupati", "Visakhapatnam", "Vizianagaram", "West Godavari", "YSR Kadapa"
+];
+const tsDistricts = [
+  "Adilabad", "Bhadradri Kothagudem", "Hanumakonda", "Hyderabad", "Jagtial",
+  "Jangaon", "Jayashankar Bhupalpally", "Jogulamba Gadwal", "Kamareddy", "Karimnagar",
+  "Khammam", "Komaram Bheem Asifabad", "Mahabubabad", "Mahabubnagar", "Mancherial",
+  "Medak", "Medchal-Malkajgiri", "Mulugu", "Nagarkurnool", "Nalgonda", "Narayanpet",
+  "Nirmal", "Nizamabad", "Peddapalli", "Rajanna Sircilla", "Rangareddy",
+  "Sangareddy", "Siddipet", "Suryapet", "Vikarabad", "Wanaparthy", "Warangal", "Yadadri Bhuvanagiri"
+];
+const baseDistricts = st === "Andhra Pradesh" ? apDistricts : st === "Telangana" ? tsDistricts : [];
+const dbDistricts = uniqueSorted(byState.map(s => s.district));
+fillSelect("districtSelect", uniqueSorted([...baseDistricts, ...dbDistricts]), "All Districts");
+        fillSelect("mandalSelect", uniqueSorted(byState.map(s => s.mandal)), "All Mandals");
     fillSelect("villageSelect", uniqueSorted(byState.map(s => s.village)), "All Villages");
   }
 
