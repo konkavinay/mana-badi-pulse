@@ -32,10 +32,30 @@
 
   <div class="card">
     <h3>1. School & GPS Geo-Fence Check</h3>
-    <label for="schoolSelect">Select School</label>
-    <select id="schoolSelect">
-      <option value="">Loading schools...</option>
-    </select>
+    <label for="stateSelect">State</label>
+      <select id="stateSelect" onchange="onStateChange()">
+        <option value="">All States / Loading...</option>
+      </select>
+
+      <label for="districtSelect">District</label>
+      <select id="districtSelect" onchange="onDistrictChange()">
+        <option value="">All Districts</option>
+      </select>
+
+      <label for="mandalSelect">Mandal</label>
+      <select id="mandalSelect" onchange="onMandalChange()">
+        <option value="">All Mandals</option>
+      </select>
+
+      <label for="villageSelect">Village / Town</label>
+      <select id="villageSelect" onchange="onVillageChange()">
+        <option value="">All Villages</option>
+      </select>
+
+      <label for="schoolSelect">Select School</label>
+      <select id="schoolSelect" onchange="onSchoolChange()">
+        <option value="">Loading schools...</option>
+      </select>
 
     <button type="button" class="secondary" onclick="checkLocation()">Get Live GPS & Check Radius</button>
     <div id="gpsStatus" class="status">GPS not checked yet.</div>
@@ -178,22 +198,85 @@ const sb = window.sb;
     let photoDataUrl = null;
     let photoSha256 = null;
 
-    async function loadSchools() {
-      const { data, error } = await sb.from("schools").select("*").order("name");
-      const sel = document.getElementById("schoolSelect");
-      if (error) {
-        sel.innerHTML = "<option value=''>Failed to load schools</option>";
-        document.getElementById("gpsStatus").innerHTML = "<span class='warn'>DB Error:</span> " + error.message;
-        return;
-      }
-      schoolsData = data || [];
-populatePulseSchoolFilter();
+    let allSchools = [];
 
-      sel.innerHTML = schoolsData.map(s =>
-        `<option value="${s.id}">${s.name} (${s.mandal}, ${s.district})</option>`
-      ).join("");
-    }
+function uniqueSorted(arr) {
+  return [...new Set(arr.filter(Boolean))].sort((a, b) => a.localeCompare(b));
+}
 
+function fillSelect(selectId, values, defaultLabel) {
+  const el = document.getElementById(selectId);
+  if (!el) return;
+  el.innerHTML =
+    `<option value="">${defaultLabel}</option>` +
+    values.map(v => `<option value="${v.replace(/"/g, "&quot;")}">${v}</option>`).join("");
+}
+
+function populateSchoolDropdown(filtered) {
+  const sel = document.getElementById("schoolSelect");
+  if (!sel) return;
+  if (!filtered.length) {
+    sel.innerHTML = `<option value="">No schools match filter</option>`;
+    return;
+  }
+  sel.innerHTML =
+    `<option value="">-- Choose School (${filtered.length}) --</option>` +
+    filtered
+      .map(s => `<option value="${s.id}">${s.name}${s.village ? " (" + s.village + ")" : ""}</option>`)
+      .join("");
+}
+
+function applyLocationFilters(resetLevel) {
+  const st = document.getElementById("stateSelect")?.value || "";
+  const dist = document.getElementById("districtSelect")?.value || "";
+  const mand = document.getElementById("mandalSelect")?.value || "";
+  const vill = document.getElementById("villageSelect")?.value || "";
+
+  const byState = st ? allSchools.filter(s => (s.state || "") === st) : allSchools;
+  if (resetLevel === "state") {
+    fillSelect("districtSelect", uniqueSorted(byState.map(s => s.district)), "All Districts");
+    fillSelect("mandalSelect", uniqueSorted(byState.map(s => s.mandal)), "All Mandals");
+    fillSelect("villageSelect", uniqueSorted(byState.map(s => s.village)), "All Villages");
+  }
+
+  const byDist = dist ? byState.filter(s => (s.district || "") === dist) : byState;
+  if (resetLevel === "state" || resetLevel === "district") {
+    fillSelect("mandalSelect", uniqueSorted(byDist.map(s => s.mandal)), "All Mandals");
+    fillSelect("villageSelect", uniqueSorted(byDist.map(s => s.village)), "All Villages");
+  }
+
+  const byMand = mand ? byDist.filter(s => (s.mandal || "") === mand) : byDist;
+  if (resetLevel === "state" || resetLevel === "district" || resetLevel === "mandal") {
+    fillSelect("villageSelect", uniqueSorted(byMand.map(s => s.village)), "All Villages");
+  }
+
+  const finalList = vill ? byMand.filter(s => (s.village || "") === vill) : byMand;
+  populateSchoolDropdown(finalList);
+}
+
+function onStateChange() { applyLocationFilters("state"); }
+function onDistrictChange() { applyLocationFilters("district"); }
+function onMandalChange() { applyLocationFilters("mandal"); }
+function onVillageChange() { applyLocationFilters("village"); }
+function onSchoolChange() {
+  if (typeof handleSchoolSelected === "function") handleSchoolSelected();
+}
+
+async function loadSchools() {
+  const sel = document.getElementById("schoolSelect");
+  const { data, error } = await sb.from("schools").select("*").order("name");
+  if (error) {
+    if (sel) sel.innerHTML = "<option value=''>Failed to load schools</option>";
+    const gpsEl = document.getElementById("gpsStatus");
+    if (gpsEl) gpsEl.innerHTML = "<span class='warn'>DB Error:</span> " + error.message;
+    return;
+  }
+  schoolsData = data || [];
+  allSchools = schoolsData;
+  if (typeof populatePulseSchoolFilter === "function") populatePulseSchoolFilter();
+  fillSelect("stateSelect", uniqueSorted(allSchools.map(s => s.state)), "All States");
+  applyLocationFilters("state");
+}
     function haversineMeters(lat1, lon1, lat2, lon2) {
       const R = 6371000;
       const toRad = d => d * Math.PI / 180;
