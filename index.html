@@ -16,6 +16,15 @@
     .status { padding: 10px; border-radius: 6px; margin-top: 10px; background: #f1f5f9; font-size: 14px; }
     .ok { color: #166534; font-weight: bold; }
     .warn { color: #991b1b; font-weight: bold; }
+@media print {
+  button, select, input, textarea, label,
+  .card:not(:last-of-type) {
+    display: none !important;
+  }
+  body {
+    background: #fff !important;
+  }
+}
   </style>
 </head>
 <body>
