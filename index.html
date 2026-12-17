@@ -274,8 +274,9 @@ async function loadSchools() {
   schoolsData = data || [];
   allSchools = schoolsData;
   if (typeof populatePulseSchoolFilter === "function") populatePulseSchoolFilter();
-  fillSelect("stateSelect", uniqueSorted(allSchools.map(s => s.state)), "All States");
-  applyLocationFilters("state");
+const allowedStates = ["Andhra Pradesh", "Telangana"];
+fillSelect("stateSelect", allowedStates, "All States (AP & TS)");
+    applyLocationFilters("state");
 }
     function haversineMeters(lat1, lon1, lat2, lon2) {
       const R = 6371000;
