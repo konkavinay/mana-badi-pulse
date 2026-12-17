@@ -70,6 +70,18 @@
 
     <label for="notes">Observations / Notes</label>
     <textarea id="notes" rows="3" placeholder="Write quick observation..."></textarea>
+<label for="auditorRole">Your Role</label>
+<select id="auditorRole">
+  <option value="Parent">Parent (Verified School Record)</option>
+  <option value="SMC">SMC Member / Teacher</option>
+  <option value="Citizen">Village Youth / Local Citizen</option>
+</select>
+
+<label style="font-weight:normal; font-size:13px; margin-top:8px;">
+  <input type="checkbox" id="demoOverride" style="width:auto; margin-right:6px;" />
+  Demo/Testing Override (bypass 9:30 AM–4:00 PM lock)
+</label>
+<div id="hoursStatus" class="status" style="margin-top:8px;">Checking school hours...</div>
 
     <button type="button" onclick="submitAudit()">Submit Audit</button>
     <div id="submitStatus" class="status">Ready to submit.</div>
@@ -386,6 +398,27 @@ if (statsEl) {
 }
 loadSchools();
 loadPulseAndFeed();
+function isSchoolHoursNow() {
+  const now = new Date();
+  const day = now.getDay();
+  if (day === 0) return { ok: false, msg: "Closed: Sunday (Audits allowed Mon–Sat, 9:30 AM – 4:00 PM)" };
+  const mins = now.getHours() * 60 + now.getMinutes();
+  const start = 9 * 60 + 30;
+  const end = 16 * 60;
+  if (mins < start || mins > end) {
+    return { ok: false, msg: "Outside School Hours (Allowed: Mon–Sat, 9:30 AM – 4:00 PM)" };
+  }
+  return { ok: true, msg: "School Hours Active (Mon–Sat, 9:30 AM – 4:00 PM)" };
+}
+
+function updateHoursBanner() {
+  const el = document.getElementById("hoursStatus");
+  if (!el) return;
+  const check = isSchoolHoursNow();
+  el.textContent = check.msg;
+  el.className = check.ok ? "status ok" : "status warn";
+}
+updateHoursBanner();
   </script>
 </body>
 </html>
