@@ -82,6 +82,10 @@
   Demo/Testing Override (bypass 9:30 AM–4:00 PM lock)
 </label>
 <div id="hoursStatus" class="status" style="margin-top:8px;">Checking school hours...</div>
+<label style="font-weight:normal; font-size:13px; margin-top:8px;">
+  <input type="checkbox" id="privacyBlur" style="width:auto; margin-right:6px;" />
+  Privacy Blur (soften captured photo before upload)
+</label>
 
     <button type="button" onclick="submitAudit()">Submit Audit</button>
     <div id="submitStatus" class="status">Ready to submit.</div>
@@ -442,6 +446,25 @@ function hasNegativeSpike24h(audits, schoolId) {
     new Date(a.created_at).getTime() >= cutoff
   );
   return recentLow.length >= 3;
+}
+function applyPrivacyBlurToCanvas(canvas) {
+  const blurToggle = document.getElementById("privacyBlur");
+  if (!blurToggle || !blurToggle.checked || !canvas) return;
+  const ctx = canvas.getContext("2d");
+  const temp = document.createElement("canvas");
+  temp.width = canvas.width;
+  temp.height = canvas.height;
+  temp.getContext("2d").drawImage(canvas, 0, 0);
+  ctx.save();
+  ctx.filter = "blur(10px)";
+  ctx.drawImage(temp, 0, 0);
+  ctx.restore();
+}
+
+function getAuditActionStatus(audit) {
+  if (audit && audit.resolved_photo_url) return "Resolved (After Proof)";
+  if (audit && audit.counter_proof_note) return "Counter-Proof Added";
+  return Number(audit?.rating) <= 2 ? "Open — Needs Action" : "Logged";
 }
   </script>
 </body>
