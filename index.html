@@ -215,17 +215,17 @@ function fillSelect(selectId, values, defaultLabel) {
 function populateSchoolDropdown(filtered) {
   const sel = document.getElementById("schoolSelect");
   if (!sel) return;
-  if (!filtered.length) {
-    sel.innerHTML = `<option value="">No schools match filter</option>`;
+  const list = filtered && filtered.length ? filtered : allSchools;
+  if (!list || !list.length) {
+    sel.innerHTML = `<option value="">No schools available</option>`;
     return;
   }
   sel.innerHTML =
-    `<option value="">-- Choose School (${filtered.length}) --</option>` +
-    filtered
-      .map(s => `<option value="${s.id}">${s.name}${s.village ? " (" + s.village + ")" : ""}</option>`)
+    `<option value="">-- Choose School (${list.length}) --</option>` +
+    list
+      .map(s => `<option value="${s.id}">${s.name}${s.village ? " (" + s.village + ")" : s.mandal ? " (" + s.mandal + ")" : ""}</option>`)
       .join("");
 }
-
 function applyLocationFilters(resetLevel) {
   const st = document.getElementById("stateSelect")?.value || "";
   const dist = document.getElementById("districtSelect")?.value || "";
